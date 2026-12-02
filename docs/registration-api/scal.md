@@ -1,73 +1,80 @@
 # Supplier Conformance Assessment List: Registrations API v1.0
 
-This is the list of tests a DTx supplier runs, and records evidence for, before HealthStore accepts their product onto the Registrations API. Two calls are HealthStore's, both made from the supplier's backend during the patient's NHS login sign-in inside the supplier's own app (not the earlier NHS login in the NHS App):
+These are the tests a DTx supplier runs, with evidence from their own system, before HealthStore accepts a product onto the Registrations API. HealthStore QA reviews the completed list. Completed copies are not stored in this repository.
 
-1. `GET /registrations`, immediately after the supplier's own NHS login `/userinfo` call.
-2. `POST /registrations/{registration-id}/tasks`, one `Task` per open registration — `registered` or `rejected` with a coded reason — in the same sign-in.
+The supplier's backend makes two calls during the patient's NHS login sign-in to the supplier's app. This is not the earlier NHS login in the NHS App.
 
-The Registrations API is served through the **NHS England API Management (APIM) platform** using user-restricted access (NHS login separate authentication and authorisation):
+1. `GET /registrations`, straight after the supplier's own NHS login `/userinfo` call.
+2. `POST /registrations/{registration-id}/tasks`, one `Task` per open registration, in the same sign-in.
 
-- The supplier registers one application per product per environment on the [NHS API platform developer portal](https://onboarding.prod.api.platform.nhs.uk/), configured with the `productid` custom attribute mapped to its product at onboarding, and registers its NHS login `client_id` with HealthStore.
-- On each patient sign-in, the supplier exchanges the patient's P9 NHS login ID token (`subject_token`) at the APIM `/oauth2/token` endpoint using a single-use RS512-signed `client_assertion` JWT, and calls both Registrations endpoints with `Authorization: Bearer <access_token>`.
-- The supplier does **not** send `NHSD-ID-Token` or `NHSE-Product-ID`. API Management strips any caller-supplied copies and forwards the exchange-sourced ID token (`NHSD-ID-Token`) and the calling application's registered product ID (`NHSE-Product-ID`) to HealthStore.
-- HealthStore verifies the forwarded NHS login ID token (signature via NHS login JWKS, `iss`, `exp`, `aud` matching the supplier's registered NHS login `client_id`, `identity_proofing_level: P9`, and valid `nhs_number`) on both `GET /registrations` and `POST /registrations/{registration-id}/tasks`.
+The full contract is in [`resources.md`](resources.md) and [`fhir.md`](fhir.md). The POST is the only acknowledgement endpoint in v1.0. Activation, deactivation, off-boarding and retraction come later, on the same path. See [`lifecycle.md`](lifecycle.md).
 
-See [`resources.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md) and [`fhir.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/fhir.md) for the full contract. `POST /registrations/{registration-id}/tasks` is the only acknowledgement endpoint in v1.0; activation, deactivation, off-boarding, and retraction are a later version of the same path (see [`lifecycle.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/lifecycle.md)).
+## How the app connects
 
-The supplier fills the evidence column with a captured request and response, or a test log, from their own system. HealthStore QA reviews the completed list. A completed copy for a named supplier is not stored in this repository.
+The Registrations API is served through NHS England API Management, with user-restricted access through NHS login.
+
+- The supplier registers one application per product per environment on the [NHS API platform developer portal](https://onboarding.prod.api.platform.nhs.uk/). Its `productid` attribute is set at onboarding. The supplier also gives HealthStore its NHS login `client_id`.
+- At each sign-in, the app exchanges the patient's P9 NHS login ID token at `/oauth2/token`, and calls both endpoints with `Authorization: Bearer <access_token>`.
+- The app doesn't send `NHSD-ID-Token` or `NHSE-Product-ID`. API Management replaces any copies the app sends.
+- HealthStore verifies the ID token on both calls: its signature, `iss`, `exp`, `aud`, P9 proofing and NHS number.
+
+## Filling it in
+
+- **Evidence** is a captured request and response, or a log, from the supplier's system.
+- **Result** is Pass, Fail or N/A. Give a reason for N/A.
 
 ## Authentication
 
-One APIM application (with its own API key, signing keypair, and `productid` custom attribute) per product per environment. The access token fixes the supplier, product, and signed-in patient. Nothing in the request body or path names the product. A product's credential retrieves and acknowledges only that product's registrations for that signed-in patient.
+Each application belongs to one product in one environment. The access token fixes the supplier, the product and the patient.
 
-| ID | Test case | Requirement | Expected response | Source | Evidence the supplier provides | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| SCAL-AUTH-01 | API Management token exchange | Token exchange at the API Management `/oauth2/token` endpoint (`grant_type=urn:ietf:params:oauth:grant-type:token-exchange`). `subject_token` is the patient's P9 NHS login ID token (`subject_token_type=urn:ietf:params:oauth:token-type:id_token`). The supplier authenticates with a single-use RS512-signed `client_assertion` JWT (`iss` and `sub` = API key, `aud` = token endpoint, unique `jti`, `exp` ≤ 5 minutes). The supplier's APIM app carries its onboarded `productid` attribute. The supplier does not send `NHSD-ID-Token` or `NHSE-Product-ID` | `200` from `/oauth2/token` returning a patient-scoped bearer `access_token` and `expires_in`. Subsequent `GET /registrations` with `Authorization: Bearer <access_token>` succeeds without the supplier setting `NHSD-ID-Token` | [`resources.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md#authentication) | | |
-| SCAL-AUTH-02 | Missing or invalid bearer token | Calling `GET /registrations` or `POST /registrations/{registration-id}/tasks` without an `Authorization` bearer token, or with an expired or invalid access token | Refused with `401` at API Management before reaching HealthStore. Supplier obtains a new access token via token exchange and retries | [`resources.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md#errors) | | |
-| SCAL-AUTH-03 | Expired or below-P9 ID token | Token exchange with an expired NHS login ID token, or one below P9 | Refused by API Management at the token exchange. The app doesn't call the Registrations API. Expired: the patient signs in again. Below P9: the patient is told they need a P9 NHS login | [`resources.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md#target-nhs-england-api-management) | | |
+| ID | Test | Expected | Evidence | Result |
+| --- | --- | --- | --- | --- |
+| SCAL-AUTH-01 | Token exchange at `/oauth2/token` with `grant_type` `urn:ietf:params:oauth:grant-type:token-exchange`. `subject_token` is the patient's P9 ID token, with `subject_token_type` `urn:ietf:params:oauth:token-type:id_token`. The `client_assertion` is a single-use RS512-signed JWT: `iss` and `sub` are the API key, `aud` is the token endpoint, `jti` is unique, and `exp` is at most 5 minutes away | `200` with an `access_token` and `expires_in`. The next `GET /registrations` succeeds without the app setting `NHSD-ID-Token` | | |
+| SCAL-AUTH-02 | Call either endpoint with no bearer token, or an expired or invalid one | `401` from API Management. The app gets a new access token and retries | | |
+| SCAL-AUTH-03 | Token exchange with an expired ID token, or one below P9 | Refused by API Management at the token exchange. The app doesn't call the Registrations API. Expired: the patient signs in again. Below P9: the patient is told they need a P9 NHS login | | |
 
 ## GET /registrations
 
-Called on every NHS login sign-in inside the DTx supplier's own app (not the earlier NHS App sign-in). No request body. The supplier sends `Authorization: Bearer <access_token>`, `X-Request-ID` (GUID), and optionally `X-Correlation-ID`. API Management forwards `NHSD-ID-Token` from the token exchange and `NHSE-Product-ID` from the app's `productid` attribute. The supplier ignores Bundle and resource elements it does not recognise and still processes the registration.
+Called at every NHS login sign-in to the supplier's app. No body. The app sends `Authorization: Bearer <access_token>`, `X-Request-ID` (a GUID) and, optionally, `X-Correlation-ID`. It ignores elements it doesn't recognise and still processes the registration.
 
-| ID | Test case | Requirement | Expected response | Source | Evidence the supplier provides | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| SCAL-GET-01 | One open registration | One open registration returns one `ServiceRequest`: registration ID (`https://fhir.dtx.national.nhs.uk/Id/registration`), intervention code, contracting organisation ODS code, and administrative gender. Gender is always present. `male`, `female`, `other`, and `unknown` map from PDS PERSON GENDER CODE `1`, `2`, `9`, and `0`. `other` is the Data Dictionary's indeterminate code; `unknown` means PDS holds no recorded value | `200` `application/fhir+json`. Searchset Bundle, `total` 1. No error message | [`fhir.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/fhir.md) | | |
-| SCAL-GET-02 | Interim demographics | Sourcing follows `/userinfo`-first, payload-fallback: for each demographic item, the supplier uses the NHS login `/userinfo` claim when its scopes provide it and falls back to the contained `Patient` otherwise. While interim demographics remain in the contract (a uniform set withdrawn for all suppliers on an agreed date via a versioned change), the contained `Patient` carries `name.given` and optional (`0..1`, best-effort PDS-sourced) `telecom` entries for `email` and `phone`. Family name, date of birth, and NHS number are never on the contained `Patient`. The supplier handles absent `email` or `phone` cleanly | `200` `application/fhir+json`. Contained `Patient` carries `gender`, `name.given`, and optional `email`/`phone` when present in PDS. Supplier consumes demographics `/userinfo`-first and succeeds even when `email` or `phone` is absent | [`fhir.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/fhir.md) | | |
-| SCAL-GET-03 | Empty Bundle | A patient with no open registrations receives `200` and an empty Bundle | `200` `application/fhir+json`. Searchset Bundle, `total` 0, `entry` `[]`. No error message | [`resources.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md) | | |
-| SCAL-GET-04 | Multiple open registrations | Two open registrations for the same product return two Bundle entries, each with its own registration ID | `200` `application/fhir+json`. Searchset Bundle, `total` 2. No error message | [`overview.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/overview.md) | | |
+| ID | Test | Expected | Evidence | Result |
+| --- | --- | --- | --- | --- |
+| SCAL-GET-01 | One open registration | `200` `application/fhir+json` searchset Bundle, `total` 1. The `ServiceRequest` has the registration id (system `https://fhir.dtx.national.nhs.uk/Id/registration`), intervention code, contracting organisation ODS code, and the contained `Patient` has the administrative gender. Gender is always present: `male`, `female`, `other` or `unknown`, from PDS gender codes `1`, `2`, `9` and `0`. `other` is the Data Dictionary's indeterminate code. `unknown` means PDS holds no value | | |
+| SCAL-GET-02 | Interim demographics | The contained `Patient` has `gender`, `name.given` and, when PDS holds them, `email` and `phone`. It never has family name, date of birth or NHS number. The app takes each item from `/userinfo` when its scopes allow, falls back to the contained `Patient`, and copes with `email` or `phone` missing. The interim demographics will be withdrawn for all suppliers on an agreed date, through a versioned change | | |
+| SCAL-GET-03 | Nothing open | `200` `application/fhir+json` searchset Bundle, `total` 0, `entry` `[]` | | |
+| SCAL-GET-04 | Two open registrations | `200` `application/fhir+json` searchset Bundle, `total` 2, each entry with its own registration id | | |
 
 ## POST /registrations/{registration-id}/tasks
 
-One endpoint. In the same supplier-app NHS login sign-in, using the patient's API Management bearer token (`Authorization: Bearer <access_token>`), `Content-Type: application/fhir+json`, and `X-Request-ID`, the supplier sends one `Task` for each registration returned by `GET /registrations`. An empty Bundle means this call is not made. `status` is the Task's own workflow status, and any valid FHIR code works. `intent` is `order`.
+One call per registration from the GET, in the same sign-in, with `Content-Type: application/fhir+json` and `X-Request-ID`. No call when the Bundle is empty. `status` is the Task's own workflow status, and any valid FHIR code works. `intent` is `order`.
 
-| ID | Test case | Requirement | Expected response | Source | Evidence the supplier provides | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| SCAL-POST-01 | Registered | `businessStatus` `registered`, with no `statusReason`, returns `200` and an empty body | `200`. Empty body. No error message | [`resources.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md) | | |
-| SCAL-POST-02 | Already registered | `registered` with `statusReason` `already-registered` returns `200`. This is a success | `200`. Empty body. No error message | [`fhir.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/fhir.md) | | |
-| SCAL-POST-03 | Licence exhausted | `rejected` with `licence-exhausted` returns `200` | `200`. Empty body. No error message | [`fhir.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/fhir.md) | | |
-| SCAL-POST-04 | Intervention not configured | `rejected` with `intervention-not-configured` returns `200`. Used when the intervention or the contracting organisation is not configured for the supplier | `200`. Empty body. No error message | [`fhir.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/fhir.md) | | |
-| SCAL-POST-05 | Other, with a note | `rejected` with `other` includes a `note` (no patient data) and returns `200` | `200`. Empty body. No error message | [`fhir.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/fhir.md) | | |
-| SCAL-POST-07 | Two registrations, two Tasks | Two open registrations are acknowledged with two separate `POST` calls, one `Task` each, using the registration ID from each Bundle entry. The supplier does not send a Bundle of Tasks | `200` on each call. Empty body. No error message | [`overview.md`](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/overview.md) | | |
+| ID | Test | Expected | Evidence | Result |
+| --- | --- | --- | --- | --- |
+| SCAL-POST-01 | `businessStatus` `registered`, no `statusReason` | `200`, empty body | | |
+| SCAL-POST-02 | `businessStatus` `registered`, `statusReason` `already-registered` | `200`, empty body | | |
+| SCAL-POST-03 | `businessStatus` `rejected`, `statusReason` `licence-exhausted` | `200`, empty body | | |
+| SCAL-POST-04 | `businessStatus` `rejected`, `statusReason` `intervention-not-configured`, used when the intervention or contracting organisation isn't set up | `200`, empty body | | |
+| SCAL-POST-05 | `businessStatus` `rejected`, `statusReason` `other`, with a `note` that holds no patient data | `200`, empty body | | |
+| SCAL-POST-07 | Two open registrations | Two calls, one `Task` each, using each entry's registration id. Not one Bundle of Tasks. `200` on each | | |
 
-## Non-functional rows
+## Non-functional
 
-NFR-P11-F, NFR-P11-H, NFR-P11-I, and NFR-P03-S are copied from the programme Non-Functional Requirements page, Load and Performance NFRs. Targets are p95 unless stated otherwise. NFR-P11-F, NFR-P11-H, and NFR-P11-I are Private Beta. NFR-P03-S is phase TBD.
+Copied from the programme's Load and Performance NFRs. Targets are p95. NFR-P11-F, NFR-P11-H and NFR-P11-I are Private Beta. NFR-P03-S's phase is to be decided. Ask HealthStore for the full NFRs.
 
-| ID | Test case | Requirement | Expected response | Source | Evidence the supplier provides | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| SCAL-NFR-01 | Supplier latency | NFR-P11-B. Wording and threshold to be copied from the programme Non-Functional Requirements page once signed | To be agreed | NFR-P11-B | | |
-| SCAL-NFR-04 | Login to use | NFR-P11-F (Private Beta). When a patient logs into the DTx application via NHS login, they are able to see and use their prescribed therapeutic within 10 seconds | The patient can see and use the prescribed therapeutic within 10 seconds of NHS login (p95) | NFR-P11-F | | |
-| SCAL-NFR-05 | Process the registrations response | NFR-P11-H (Private Beta). The supplier processes the response from HealthStore that the patient either has registration(s) or has no registrations, and allows that patient to access the DTx or not, within 1 second | Access allowed or refused within 1 second of the `GET /registrations` response (p95) | NFR-P11-H | | |
-| SCAL-NFR-06 | Post the Task | NFR-P11-I (Private Beta). The supplier processes the registration and posts the registered or not-registered FHIR `Task` within 1 second (`POST /registrations/{registration-id}/tasks` with `businessStatus` `registered` or `rejected`) | The `Task` is posted within 1 second (p95) | NFR-P11-I | | |
-| SCAL-NFR-07 | Sign-in spike | NFR-P03-S (Phase TBD). The supplier handles 15,000 patient sign-ins in 5 minutes (50 sign-ins per second for 300 seconds), while still meeting the other NFRs | NFR-P11-F, NFR-P11-H, and NFR-P11-I still hold during the spike | NFR-P03-S | | |
+| ID | Test | Expected | Evidence | Result |
+| --- | --- | --- | --- | --- |
+| SCAL-NFR-01 | NFR-P11-B, supplier latency. The wording and threshold come from the programme's NFRs once signed | To be agreed | | |
+| SCAL-NFR-04 | NFR-P11-F. When a patient logs into the DTx application via NHS login, they are able to see and use their prescribed therapeutic within 10 seconds | Within 10 seconds of NHS login | | |
+| SCAL-NFR-05 | NFR-P11-H. The supplier processes the response from HealthStore that the patient either has registration(s) or has no registrations, and allows that patient to access the DTx or not, within 1 second | Within 1 second of the GET response | | |
+| SCAL-NFR-06 | NFR-P11-I. The supplier processes the registration and posts the registered or not-registered FHIR Task within 1 second | Within 1 second | | |
+| SCAL-NFR-07 | NFR-P03-S. The supplier handles 15,000 patient sign-ins in 5 minutes (50 a second for 300 seconds), while still meeting the other NFRs | NFR-P11-F, NFR-P11-H and NFR-P11-I still met | | |
 
 ## Recoverability
 
-These tests show the supplier recovers from the failures in the [error table](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md#errors). A retry repeats the same `X-Request-ID`. A terminal error is not sent again unchanged: the supplier takes the recovery action in that table, then makes a later call that succeeds. A stub of the API can produce errors the supplier can't trigger against HealthStore.
+The app recovers from the failures in the [error table](resources.md#errors). A retry resends the same `X-Request-ID`. A terminal error is never resent unchanged: the app takes the action in the table, then makes a call that succeeds. A stub of the API can produce errors the supplier can't trigger against HealthStore.
 
-| ID | Test case | Requirement | Expected response | Source | Evidence the supplier provides | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| SCAL-REC-01 | Rate limit | `429` `TOO_MANY_REQUESTS`. The Registrations API rate limit in API Management was hit | Wait at least `Retry-After` seconds, then send the request again with the same `X-Request-ID` | [Errors](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md#errors) | Logs showing the `429` with `Retry-After`, the wait, and a later retry with the same `X-Request-ID` that succeeds | |
-| SCAL-REC-02 | Unavailable or timeout | `503` `SYSTEM_UNAVAILABLE`, or a request timeout (covering API error, API Management unavailability, or cold start) | Retry with exponential backoff, repeating the same `X-Request-ID`. For `GET /registrations`, retrieval is read-only: if retries exhaust, the registration stays open and is returned at the next sign-in. For `POST /registrations/{registration-id}/tasks`, a timeout is ambiguous (HealthStore may have recorded the `Task` before the response was lost): retrying the same `Task` is safe and returns `200` no-op; if retries exhaust, either the registration stays open for the next sign-in (not yet recorded) or the next `GET` omits it (already recorded before timeout) | [Errors](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md#errors) | Logs of the `503` or timeout, the backoff retries with the same `X-Request-ID`, and either a later `200` retry or clean handling at the next sign-in (registration re-presented if unrecorded, or omitted if already recorded) | |
-| SCAL-REC-03 | Terminal errors | Each terminal error returned by API Management or HealthStore: `INVALID_FHIR_STRUCTURE`, `MISSING_VALUE`, `INVALID_VALUE`, `INVALID_CODE`, `MISSING_HEADER`, `NO_ACCESS`, `TOKEN_INVALID`, `TOKEN_EXPIRED`, `WRONG_AUDIENCE`, `PROOFING_BELOW_P9`, `NHS_NUMBER_MISSING`, `REFERENCE_NOT_FOUND` | The supplier does not blindly resend the same broken request. `401` / `NO_ACCESS` is followed by a new APIM token exchange (or onboarding `productid` check). `TOKEN_INVALID` and `TOKEN_EXPIRED` are followed by a new NHS login sign-in and token exchange. `WRONG_AUDIENCE` is raised with onboarding. `PROOFING_BELOW_P9` requires P9 proofing. `400`/`404` errors are followed by a corrected request or configuration, then a successful call | [Errors](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md#errors) | A log for each applicable error class showing the failure, the action taken, and a later successful call | |
+| ID | Test | Expected | Evidence | Result |
+| --- | --- | --- | --- | --- |
+| SCAL-REC-01 | `429` `TOO_MANY_REQUESTS` | Wait at least `Retry-After` seconds, then resend | Logs of the `429`, the wait, and the later success | |
+| SCAL-REC-02 | `503` `SYSTEM_UNAVAILABLE`, or a timeout, from HealthStore or API Management, including a cold start | Retry with exponential backoff. If a GET runs out of retries, the registration comes back at the next sign-in. A timed-out POST may already be recorded, so resending the same `Task` is safe and returns `200`. If the POST's retries run out, the next GET shows whether it was recorded | Logs of the failure, the retries, and the later success or the next sign-in | |
+| SCAL-REC-03 | Each terminal code in the error table: `INVALID_FHIR_STRUCTURE`, `MISSING_VALUE`, `INVALID_VALUE`, `INVALID_CODE`, `MISSING_HEADER`, `NO_ACCESS`, `TOKEN_INVALID`, `TOKEN_EXPIRED`, `WRONG_AUDIENCE`, `PROOFING_BELOW_P9`, `NHS_NUMBER_MISSING`, `REFERENCE_NOT_FOUND` | `NO_ACCESS`: get a new access token, or check the `productid` with onboarding. `TOKEN_INVALID`, `TOKEN_EXPIRED`: sign the patient in again and exchange a new token. `WRONG_AUDIENCE`: raise with onboarding. `PROOFING_BELOW_P9`: the patient needs a P9 NHS login. `NHS_NUMBER_MISSING`: raise with HealthStore, as this is unexpected. Any other code: fix the request or configuration | A log per error class of the failure, the action taken, and the later success | |
