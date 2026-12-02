@@ -28,7 +28,7 @@ One APIM application (with its own API key, signing keypair, and `productid` cus
 
 ## GET /registrations
 
-Called on every NHS login sign-in inside the DTx supplier's own app (not the earlier NHS App sign-in). No request body. The supplier sends `Authorization: Bearer <access_token>`, `X-Request-ID` (UUID), and optionally `X-Correlation-ID`. API Management forwards `NHSD-ID-Token` from the token exchange and `NHSE-Product-ID` from the app's `productid` attribute. The supplier ignores Bundle and resource elements it does not recognise and still processes the registration.
+Called on every NHS login sign-in inside the DTx supplier's own app (not the earlier NHS App sign-in). No request body. The supplier sends `Authorization: Bearer <access_token>`, `X-Request-ID` (GUID), and optionally `X-Correlation-ID`. API Management forwards `NHSD-ID-Token` from the token exchange and `NHSE-Product-ID` from the app's `productid` attribute. The supplier ignores Bundle and resource elements it does not recognise and still processes the registration.
 
 | ID | Test case | Requirement | Expected response | Source | Evidence the supplier provides | Result |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ Called on every NHS login sign-in inside the DTx supplier's own app (not the ear
 
 ## POST /registrations/{registration-id}/tasks
 
-One endpoint. In the same supplier-app NHS login sign-in, using the patient's API Management bearer token (`Authorization: Bearer <access_token>`), `Content-Type: application/fhir+json`, and `X-Request-ID`, the supplier sends one `Task` for each registration returned by `GET /registrations`. An empty Bundle means this call is not made. The `Task` carries `status` (`accepted` with `registered`, `rejected` with `rejected`; either remains valid), `intent` `order`, and `businessStatus`.
+One endpoint. In the same supplier-app NHS login sign-in, using the patient's API Management bearer token (`Authorization: Bearer <access_token>`), `Content-Type: application/fhir+json`, and `X-Request-ID`, the supplier sends one `Task` for each registration returned by `GET /registrations`. An empty Bundle means this call is not made. `status` is the Task's own workflow status, and any valid FHIR code works. `intent` is `order`.
 
 | ID | Test case | Requirement | Expected response | Source | Evidence the supplier provides | Result |
 | --- | --- | --- | --- | --- | --- | --- |
