@@ -55,7 +55,7 @@ One call per registration from the GET, in the same sign-in, with `Content-Type:
 | SCAL-POST-03 | `businessStatus` `rejected`, `statusReason` `licence-exhausted` | `200`, empty body | | |
 | SCAL-POST-04 | `businessStatus` `rejected`, `statusReason` `intervention-not-configured`, used when the intervention or contracting organisation isn't set up | `200`, empty body | | |
 | SCAL-POST-05 | `businessStatus` `rejected`, `statusReason` `other`, with a `note` that holds no patient data | `200`, empty body | | |
-| SCAL-POST-07 | Two open registrations | Two calls, one `Task` each, using each entry's registration id. Not one Bundle of Tasks. `200` on each | | |
+| SCAL-POST-06 | Two open registrations | Two calls, one `Task` each, using each entry's registration id. Not one Bundle of Tasks. `200` on each | | |
 
 ## Non-functional
 
@@ -64,10 +64,10 @@ Copied from the programme's Load and Performance NFRs. Targets are p95. NFR-P11-
 | ID | Test | Expected | Evidence | Result |
 | --- | --- | --- | --- | --- |
 | SCAL-NFR-01 | NFR-P11-B, supplier latency. The wording and threshold come from the programme's NFRs once signed | To be agreed | | |
-| SCAL-NFR-04 | NFR-P11-F. When a patient logs into the DTx application via NHS login, they are able to see and use their prescribed therapeutic within 10 seconds | Within 10 seconds of NHS login | | |
-| SCAL-NFR-05 | NFR-P11-H. The supplier processes the response from HealthStore that the patient either has registration(s) or has no registrations, and allows that patient to access the DTx or not, within 1 second | Within 1 second of the GET response | | |
-| SCAL-NFR-06 | NFR-P11-I. The supplier processes the registration and posts the registered or not-registered FHIR Task within 1 second | Within 1 second | | |
-| SCAL-NFR-07 | NFR-P03-S. The supplier handles 15,000 patient sign-ins in 5 minutes (50 a second for 300 seconds), while still meeting the other NFRs | NFR-P11-F, NFR-P11-H and NFR-P11-I still met | | |
+| SCAL-NFR-02 | NFR-P11-F. When a patient logs into the DTx application via NHS login, they are able to see and use their prescribed therapeutic within 10 seconds | Within 10 seconds of NHS login | | |
+| SCAL-NFR-03 | NFR-P11-H. The supplier processes the response from HealthStore that the patient either has registration(s) or has no registrations, and allows that patient to access the DTx or not, within 1 second | Within 1 second of the GET response | | |
+| SCAL-NFR-04 | NFR-P11-I. The supplier processes the registration and posts the registered or not-registered FHIR Task within 1 second | Within 1 second | | |
+| SCAL-NFR-05 | NFR-P03-S. The supplier handles 15,000 patient sign-ins in 5 minutes (50 a second for 300 seconds), while still meeting the other NFRs | NFR-P11-F, NFR-P11-H and NFR-P11-I still met | | |
 
 ## Recoverability
 
