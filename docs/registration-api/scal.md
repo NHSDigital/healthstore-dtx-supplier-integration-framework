@@ -64,7 +64,7 @@ NFR-P11-F, NFR-P11-H, NFR-P11-I, and NFR-P03-S are copied from the programme Non
 
 ## Recoverability
 
-These tests show the supplier recovers from the failures in the [error table](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md#errors). A retry repeats the same `X-Request-ID`. A terminal error is not sent again unchanged: the supplier takes the recovery action in that table, then makes a later call that succeeds.
+These tests show the supplier recovers from the failures in the [error table](https://github.com/NHSDigital/healthstore-dtx-supplier-integration-framework/blob/main/docs/registration-api/resources.md#errors). A retry repeats the same `X-Request-ID`. A terminal error is not sent again unchanged: the supplier takes the recovery action in that table, then makes a later call that succeeds. A stub of the API can produce errors the supplier can't trigger against HealthStore.
 
 | ID | Test case | Requirement | Expected response | Source | Evidence the supplier provides | Result |
 | --- | --- | --- | --- | --- | --- | --- |
