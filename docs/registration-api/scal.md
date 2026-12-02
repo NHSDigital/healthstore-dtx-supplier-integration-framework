@@ -59,15 +59,16 @@ One call per registration from the GET, in the same sign-in, with `Content-Type:
 
 ## Non-functional
 
-Copied from the programme's Load and Performance NFRs. Targets are p95. NFR-P11-F, NFR-P11-H and NFR-P11-I are Private Beta. NFR-P03-S's phase is to be decided. Ask HealthStore for the full NFRs.
+Copied from the programme's Non-Functional Requirements (Private Beta). Latency targets are p95 unless stated otherwise. Ask HealthStore for the full NFRs.
 
 | ID | Test | Expected | Evidence | Result |
 | --- | --- | --- | --- | --- |
-| SCAL-NFR-01 | NFR-P11-B, supplier latency. **PLACEHOLDER: NFR wording not yet signed** | **PLACEHOLDER: threshold not yet signed** | | |
-| SCAL-NFR-02 | NFR-P11-F. When a patient logs into the DTx application via NHS login, they are able to see and use their prescribed therapeutic within 10 seconds | Within 10 seconds of NHS login | | |
-| SCAL-NFR-03 | NFR-P11-H. The supplier processes the response from HealthStore that the patient either has registration(s) or has no registrations, and allows that patient to access the DTx or not, within 1 second | Within 1 second of the GET response | | |
-| SCAL-NFR-04 | NFR-P11-I. The supplier processes the registration and posts the registered or not-registered FHIR Task within 1 second | Within 1 second | | |
-| SCAL-NFR-05 | NFR-P03-S. The supplier handles 15,000 patient sign-ins in 5 minutes (50 a second for 300 seconds), while still meeting the other NFRs | NFR-P11-F, NFR-P11-H and NFR-P11-I still met | | |
+| SCAL-NFR-01 | NFR-P11-F. Within 10 seconds of receiving HealthStore's response to `GET /registrations`, the supplier shows the patient one of: their prescribed therapeutic (registration found and processed); an error page explaining they have not been prescribed this therapeutic through HealthStore (no registration found); or an error page (registration found but could not be processed). Until then, a loading page is shown (for example, "Please wait while we create your new account") | Outcome shown within 10 seconds of the GET response, with a loading page displayed in the meantime | | |
+| SCAL-NFR-02 | NFR-P11-I. The supplier processes the registration and posts the `registered` or `rejected` FHIR `Task` within 10 seconds | `Task` posted within 10 seconds | | |
+| SCAL-NFR-03 | NFR-P03-S. The supplier handles 15,000 patient sign-ins in 5 minutes (50 a second for 300 seconds), posting 15,000 lifecycle `Task` events, while still meeting the other NFRs | NFR-P11-F and NFR-P11-I still met during the spike | | |
+| SCAL-NFR-04 | NFR-R06. DTx supplier availability (Silver) | Minimum 99.50% availability, 08:00–18:00 Monday to Friday excluding bank holidays | | |
+| SCAL-NFR-05 | NFR-R08. Disaster recovery: Recovery Time Objective (RTO) | RTO ≤ 4 hours | | |
+| SCAL-NFR-06 | NFR-R09. Disaster recovery: Recovery Point Objective (RPO) | RPO ≤ 24 hours | | |
 
 ## Recoverability
 
@@ -78,3 +79,4 @@ The app recovers from the failures in the [error table](resources.md#errors). A 
 | SCAL-REC-01 | `429` `TOO_MANY_REQUESTS` | Wait at least `Retry-After` seconds, then resend | Logs of the `429`, the wait, and the later success | |
 | SCAL-REC-02 | `503` `SYSTEM_UNAVAILABLE`, or a timeout, from HealthStore or API Management, including a cold start | Retry with exponential backoff. If a GET runs out of retries, the registration comes back at the next sign-in. A timed-out POST may already be recorded, so resending the same `Task` is safe and returns `200`. If the POST's retries run out, the next GET shows whether it was recorded | Logs of the failure, the retries, and the later success or the next sign-in | |
 | SCAL-REC-03 | Each terminal code in the error table: `INVALID_FHIR_STRUCTURE`, `MISSING_VALUE`, `INVALID_VALUE`, `INVALID_CODE`, `MISSING_HEADER`, `NO_ACCESS`, `TOKEN_INVALID`, `TOKEN_EXPIRED`, `WRONG_AUDIENCE`, `PROOFING_BELOW_P9`, `NHS_NUMBER_MISSING`, `REFERENCE_NOT_FOUND` | `NO_ACCESS`: get a new access token, or check the `productid` with onboarding. `TOKEN_INVALID`, `TOKEN_EXPIRED`: sign the patient in again and exchange a new token. `WRONG_AUDIENCE`: raise with onboarding. `PROOFING_BELOW_P9`: the patient needs a P9 NHS login. `NHS_NUMBER_MISSING`: raise with HealthStore, as this is unexpected. Any other code: fix the request or configuration | A log per error class of the failure, the action taken, and the later success | |
+| SCAL-REC-04 | Unconfigured or missing contracting organisation ODS code on a registration | The app does not crash or stall. It shows the patient an error page (NFR-P11-F) and posts a `rejected` `Task` with `statusReason` `intervention-not-configured`. Once the contracting organisation is configured on the supplier's platform, a subsequent registration for that ODS code succeeds | Logs of the GET with the unconfigured or missing ODS code, the patient-facing error, the `rejected` `Task`, and a later successful registration once configured | |
