@@ -52,7 +52,7 @@ One endpoint. In the same supplier-app NHS login sign-in, using the patient's AP
 
 ## Non-functional rows
 
-NFR-P11-F, NFR-P11-H, NFR-P11-I, and NFR-P03-S are copied from the programme [Non-Functional Requirements](https://nhsd-confluence.digital.nhs.uk/spaces/DTX/pages/1395204611/Non-Functional+Requirements) page, Load and Performance NFRs. Targets are p95 unless stated otherwise. NFR-P11-F, NFR-P11-H, and NFR-P11-I are Private Beta. NFR-P03-S is phase TBD.
+NFR-P11-F, NFR-P11-H, NFR-P11-I, and NFR-P03-S are copied from the programme Non-Functional Requirements page, Load and Performance NFRs. Targets are p95 unless stated otherwise. NFR-P11-F, NFR-P11-H, and NFR-P11-I are Private Beta. NFR-P03-S is phase TBD.
 
 | ID | Test case | Requirement | Expected response | Source | Evidence the supplier provides | Result |
 | --- | --- | --- | --- | --- | --- | --- |
