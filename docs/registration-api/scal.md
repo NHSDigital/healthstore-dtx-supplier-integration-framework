@@ -63,7 +63,7 @@ Copied from the programme's Load and Performance NFRs. Targets are p95. NFR-P11-
 
 | ID | Test | Expected | Evidence | Result |
 | --- | --- | --- | --- | --- |
-| SCAL-NFR-01 | NFR-P11-B, supplier latency. The wording and threshold come from the programme's NFRs once signed | To be agreed | | |
+| SCAL-NFR-01 | NFR-P11-B, supplier latency. **PLACEHOLDER: NFR wording not yet signed** | **PLACEHOLDER: threshold not yet signed** | | |
 | SCAL-NFR-02 | NFR-P11-F. When a patient logs into the DTx application via NHS login, they are able to see and use their prescribed therapeutic within 10 seconds | Within 10 seconds of NHS login | | |
 | SCAL-NFR-03 | NFR-P11-H. The supplier processes the response from HealthStore that the patient either has registration(s) or has no registrations, and allows that patient to access the DTx or not, within 1 second | Within 1 second of the GET response | | |
 | SCAL-NFR-04 | NFR-P11-I. The supplier processes the registration and posts the registered or not-registered FHIR Task within 1 second | Within 1 second | | |
