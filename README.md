@@ -59,6 +59,7 @@ your own NHS login `/userinfo` call.
 - [Resources, authentication, errors](docs/registration-api/resources.md)
 - [What changed from the v0.1 draft, and why](docs/registration-api/change-log.md): with the field reference and the interim annex
 - [Lifecycle](docs/registration-api/lifecycle.md): fast follow as a versioned change
+- [Supplier Conformance Assessment List](docs/registration-api/scal.md): the tests a supplier evidences before go-live
 - [v0.1 open questions](docs/registration-api/open-questions-and-decisions.md): superseded by the [change log](docs/registration-api/change-log.md), kept for the record
 
 ## The specification
