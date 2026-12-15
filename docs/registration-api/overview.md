@@ -168,6 +168,8 @@ The constructs the exchange is built from.
   revert.
 - Repeats are no-ops. A Task for a registration already acknowledged with the
   same `businessStatus` returns `200` and changes nothing.
+- The first outcome stands. A later Task with a different `businessStatus` also
+  returns `200`, but does not change the registration.
 - Tolerant reader. A platform ignores response elements it does not
   recognise. Additions are additive and non-breaking; nothing is renamed or
   repurposed within a major version.
