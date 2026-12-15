@@ -20,6 +20,9 @@ post:
     fails between its account write and this call resends registered at the
     next sign-in.
 
+    The first outcome stands. A later Task with a different businessStatus also
+    returns 200, but does not change the registration.
+
     Only a malformed Task or an unknown registration is refused. The 200
     response has no body; the status code is the acknowledgement.
 

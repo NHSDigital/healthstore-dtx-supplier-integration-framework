@@ -63,7 +63,9 @@ One Task per registration, sent after the platform's checks and its account
 write, in the same sign-in. `registered` proves the sign-in, since the Task
 can only be sent from inside the patient's session. A repeat Task for a
 registration already acknowledged with the same `businessStatus` is a no-op
-`200`. The codes and their rules are in [`fhir.md`](fhir.md).
+`200`. The first outcome stands: a later Task with a different `businessStatus`
+also returns `200`, but does not change the registration. The codes and their
+rules are in [`fhir.md`](fhir.md).
 
 ## Authentication
 
